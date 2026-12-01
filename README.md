@@ -1,4 +1,4 @@
-# kansa-ai：内部監査 AI（デモ）v0.1（2026-12-01）
+# kansa-ai：内部監査 AI（デモ）v0.2（2026-12-02）
 
 ![デモのレポート](docs/report_sample.png)
 
@@ -10,6 +10,7 @@
 |---|---|---|
 | ① 取込・構造化 | `extract.py` | PDF・画像・手書きの書類を Claude（Haiku 5.5）に読ませ、決まった形（JSON スキーマ）で表にする。読めない所は空にして「要確認」に理由。推測では埋めない |
 | ② 監査判定 | `audit.py` | ルール（`rules/*.json`）で **適合／助言／要改善／不適合／判定不能・要確認** に分ける。人員配置（勤務延時間数・常勤換算）はルールで計算し、AI は判定しない。各結果に根拠データ・適用基準・ルールの版を残す |
+| 根拠（RAG の土台） | `build_refs.py`、`refs/` | 厚生労働省「確認項目及び確認文書」（運営指導で使われる一覧、https://www.mhlw.go.jp/content/000925350.pdf ）を読み込んで、通所介護の 23 項目（条番号・確認項目・確認文書・ページ）の表にする。各判定に「どの条の、どの確認項目か」と確認文書を自動で付ける。一覧にない項目は「記載なし・要確認」と正直に出す |
 | ③ 修正案 | `audit.py`（`--ai` で Claude が文章を整える） | 原因・不足書類・修正案を出す。記録を後から作る・書き換える案は出さない。使う前に担当者が確かめる |
 | ④ 制度改正 | `rules/tsusho_kaigo.json` | ルールを版ごと（適用開始日つき）に持つ。監査日に合う版を自動で選ぶ。管理者が JSON を直せば判定が変わる。`--as-of 2027-04-30` で改定の例（架空）が反映される |
 
@@ -21,7 +22,8 @@ python -m pip install -r requirements.txt
 python make_sample.py                      # 架空のデータを作る（わざと不備を 11 個入れてある）
 python audit.py                            # → out/ にレポート
 python audit.py --as-of 2027-04-30 --out out_2027   # 改定の例の版で判定
-python test_audit.py                       # テスト 7 個（ネットもお金も使わない）
+python test_audit.py                       # テスト 8 個（ネットもお金も使わない）
+python build_refs.py --pdf 000925350.pdf --service 106 --out refs/mhlw_106_tsusho.json   # 根拠の表を作り直す（pdftotext が要る）
 ```
 
 ## デモの結果（2026-12-01）

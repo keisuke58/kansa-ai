@@ -16,20 +16,131 @@
         "plan_review_months": 6
       },
       "items": [
-        {"id": "P-01", "category": "人員", "title": "管理者（常勤・1 人以上）", "check": "manager_fulltime", "basis": "人員基準：管理者"},
-        {"id": "P-02", "category": "人員", "title": "生活相談員（提供時間数に応じて 1 以上）", "check": "daily_role_hours", "role": "生活相談員", "mode": "service_hours", "basis": "人員基準：生活相談員"},
-        {"id": "P-03", "category": "人員", "title": "看護職員（定員 11 人以上は 1 以上）", "check": "daily_role_presence", "role": "看護職員", "basis": "人員基準：看護職員"},
-        {"id": "P-04", "category": "人員", "title": "介護職員（利用者 15 人まで 1、超えると 5 人ごとに 1 を足した数 × 平均提供時間）", "check": "daily_care_staff", "role": "介護職員", "basis": "人員基準：介護職員（確保すべき勤務延時間数）"},
-        {"id": "P-05", "category": "人員", "title": "機能訓練指導員（1 以上、資格あり）", "check": "role_qualified", "role": "機能訓練指導員", "basis": "人員基準：機能訓練指導員"},
-        {"id": "P-06", "category": "人員", "title": "資格証の写しがそろっている", "check": "qualification_docs", "basis": "人員基準：資格要件の確認書類"},
-        {"id": "U-01", "category": "利用者", "title": "重要事項説明書の交付と同意（サービス開始日まで）", "check": "user_doc_before_start", "doc": "重要事項説明書", "basis": "運営基準：内容及び手続の説明及び同意"},
-        {"id": "U-02", "category": "利用者", "title": "通所介護計画の作成・同意（開始日まで）と見直し", "check": "user_plan", "basis": "運営基準：通所介護計画の作成"},
-        {"id": "U-03", "category": "利用者", "title": "利用した日のサービス提供記録がある", "check": "service_records", "basis": "運営基準：サービスの提供の記録"},
-        {"id": "O-01", "category": "運営", "title": "運営規程がある", "check": "office_doc", "doc": "運営規程", "basis": "運営基準：運営規程"},
-        {"id": "O-02", "category": "運営", "title": "業務継続計画（BCP）の策定", "check": "office_doc", "doc": "業務継続計画", "basis": "運営基準：業務継続計画の策定等"},
-        {"id": "O-03", "category": "運営", "title": "虐待防止の研修（年 1 回以上）", "check": "office_event_count", "doc": "虐待防止研修", "per_year_param": "abuse_training_per_year", "basis": "運営基準：虐待の防止"},
-        {"id": "O-04", "category": "運営", "title": "感染症対策委員会（おおむね 6 か月に 1 回以上）", "check": "office_event_count", "doc": "感染症対策委員会", "per_year_param": "infection_committee_per_year", "basis": "運営基準：衛生管理等"},
-        {"id": "O-05", "category": "運営", "title": "身体拘束等の適正化の指針", "check": "office_doc", "doc": "身体拘束適正化指針", "basis": "運営基準：身体的拘束等の適正化"}
+        {
+          "id": "P-01",
+          "category": "人員",
+          "title": "管理者（常勤・1 人以上）",
+          "check": "manager_fulltime",
+          "basis": "人員基準：管理者",
+          "article": "第94条"
+        },
+        {
+          "id": "P-02",
+          "category": "人員",
+          "title": "生活相談員（提供時間数に応じて 1 以上）",
+          "check": "daily_role_hours",
+          "role": "生活相談員",
+          "mode": "service_hours",
+          "basis": "人員基準：生活相談員",
+          "article": "第93条"
+        },
+        {
+          "id": "P-03",
+          "category": "人員",
+          "title": "看護職員（定員 11 人以上は 1 以上）",
+          "check": "daily_role_presence",
+          "role": "看護職員",
+          "basis": "人員基準：看護職員",
+          "article": "第93条"
+        },
+        {
+          "id": "P-04",
+          "category": "人員",
+          "title": "介護職員（利用者 15 人まで 1、超えると 5 人ごとに 1 を足した数 × 平均提供時間）",
+          "check": "daily_care_staff",
+          "role": "介護職員",
+          "basis": "人員基準：介護職員（確保すべき勤務延時間数）",
+          "article": "第93条"
+        },
+        {
+          "id": "P-05",
+          "category": "人員",
+          "title": "機能訓練指導員（1 以上、資格あり）",
+          "check": "role_qualified",
+          "role": "機能訓練指導員",
+          "basis": "人員基準：機能訓練指導員",
+          "article": "第93条"
+        },
+        {
+          "id": "P-06",
+          "category": "人員",
+          "title": "資格証の写しがそろっている",
+          "check": "qualification_docs",
+          "basis": "人員基準：資格要件の確認書類",
+          "article": "第93条"
+        },
+        {
+          "id": "U-01",
+          "category": "利用者",
+          "title": "重要事項説明書の交付と同意（サービス開始日まで）",
+          "check": "user_doc_before_start",
+          "doc": "重要事項説明書",
+          "basis": "運営基準：内容及び手続の説明及び同意",
+          "article": "第8条"
+        },
+        {
+          "id": "U-02",
+          "category": "利用者",
+          "title": "通所介護計画の作成・同意（開始日まで）と見直し",
+          "check": "user_plan",
+          "basis": "運営基準：通所介護計画の作成",
+          "article": "第99条"
+        },
+        {
+          "id": "U-03",
+          "category": "利用者",
+          "title": "利用した日のサービス提供記録がある",
+          "check": "service_records",
+          "basis": "運営基準：サービスの提供の記録",
+          "article": "第19条"
+        },
+        {
+          "id": "O-01",
+          "category": "運営",
+          "title": "運営規程がある",
+          "check": "office_doc",
+          "doc": "運営規程",
+          "basis": "運営基準：運営規程",
+          "article": "第100条"
+        },
+        {
+          "id": "O-02",
+          "category": "運営",
+          "title": "業務継続計画（BCP）の策定",
+          "check": "office_doc",
+          "doc": "業務継続計画",
+          "basis": "運営基準：業務継続計画の策定等",
+          "article": "第30条の2"
+        },
+        {
+          "id": "O-03",
+          "category": "運営",
+          "title": "虐待防止の研修（年 1 回以上）",
+          "check": "office_event_count",
+          "doc": "虐待防止研修",
+          "per_year_param": "abuse_training_per_year",
+          "basis": "運営基準：虐待の防止",
+          "article": "第37条の2"
+        },
+        {
+          "id": "O-04",
+          "category": "運営",
+          "title": "感染症対策委員会（おおむね 6 か月に 1 回以上）",
+          "check": "office_event_count",
+          "doc": "感染症対策委員会",
+          "per_year_param": "infection_committee_per_year",
+          "basis": "運営基準：衛生管理等",
+          "article": "第104条"
+        },
+        {
+          "id": "O-05",
+          "category": "運営",
+          "title": "身体拘束等の適正化の指針",
+          "check": "office_doc",
+          "doc": "身体拘束適正化指針",
+          "basis": "運営基準：身体的拘束等の適正化",
+          "article": ""
+        }
       ]
     },
     {
@@ -41,9 +152,19 @@
         "abuse_training_per_year": 2
       },
       "items_add": [
-        {"id": "O-06", "category": "運営", "title": "【例】生産性向上委員会の開催（年 1 回以上）", "check": "office_event_count", "doc": "生産性向上委員会", "per_year_param": "productivity_committee_per_year", "basis": "【架空の例】"}
+        {
+          "id": "O-06",
+          "category": "運営",
+          "title": "【例】生産性向上委員会の開催（年 1 回以上）",
+          "check": "office_event_count",
+          "doc": "生産性向上委員会",
+          "per_year_param": "productivity_committee_per_year",
+          "basis": "【架空の例】"
+        }
       ],
-      "params_add": {"productivity_committee_per_year": 1}
+      "params_add": {
+        "productivity_committee_per_year": 1
+      }
     }
   ]
 }

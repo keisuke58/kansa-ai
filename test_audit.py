@@ -101,6 +101,18 @@ def test_extract_uses_schema_and_parses():
     assert c.kw["messages"][0]["content"][0]["type"] == "document"
 
 
+
+def test_mhlw_refs_attached():
+    refs = json.load(open(os.path.join(HERE, "refs", "mhlw_106_tsusho.json"), encoding="utf-8"))
+    names = {it["name"]: it["article"] for it in refs["items"]}
+    assert names["通所介護計画の作成"] == "第99条" and names["事故発生時の対応"] == "第104条の3"
+    d, ver, fs = run()
+    A.attach_refs(fs, ver, refs)
+    u02 = by(fs, "U-02", "不適合")[0]
+    assert "第99条" in u02.mhlw_ref and "同意" in u02.mhlw_ref
+    assert "記載なし" in [x for x in fs if x.item_id == "O-05"][0].mhlw_ref
+
+
 if __name__ == "__main__":
     for k, fn in list(globals().items()):
         if k.startswith("test_"):

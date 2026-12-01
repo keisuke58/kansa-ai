@@ -24,6 +24,7 @@ import html
 import json
 import math
 import os
+import re
 import sys
 from dataclasses import dataclass, field, asdict
 
@@ -42,6 +43,7 @@ class Finding:
     fix: str = ""
     missing: str = ""
     rule_version: str = ""
+    mhlw_ref: str = ""
 
 
 # ---------------- ① 取込 ----------------
@@ -254,6 +256,39 @@ def run_checks(d: Data, ver: dict, as_of: dt.date) -> list[Finding]:
     return out
 
 
+# ---------------- 根拠の付与（厚労省「確認項目及び確認文書」から引く、RAG の土台） ----------------
+def bigrams(t: str) -> set[str]:
+    t = re.sub(r"[\s・（）()、。:：0-9０-９]", "", t)
+    return {t[i:i + 2] for i in range(len(t) - 1)}
+
+
+def search_refs(refs: dict, query: str, article: str = "", k: int = 1) -> list[tuple[dict, str]]:
+    """条番号が分かればその項目から、なければ全項目から、質問に近い確認項目の文を返す（文字の 2 文字ずつの重なりで比べる）。"""
+    pool = [it for it in refs.get("items", []) if not article or it["article"] == article] or refs.get("items", [])
+    q = bigrams(query)
+    scored = []
+    for it in pool:
+        for c in it["checks"] or [""]:
+            sc = len(q & bigrams(it["name"] + c)) / (len(q) or 1)
+            scored.append((sc, it, c))
+    scored.sort(key=lambda x: -x[0])
+    return [(it, c) for _, it, c in scored[:k]]
+
+
+def attach_refs(findings: list[Finding], ver: dict, refs: dict) -> None:
+    arts = {it["id"]: it.get("article", "") for it in ver["items"]}
+    for x in findings:
+        art = arts.get(x.item_id, "")
+        if x.item_id in arts and art == "":
+            x.mhlw_ref = "確認項目の一覧に、この項目の記載なし（2024 年度の改定で追加された内容か、要確認）"
+            continue
+        hits = search_refs(refs, x.title + x.detail, art)
+        if hits:
+            it, c = hits[0]
+            docs = "、".join(d.lstrip("・") for d in it["docs"][:3])
+            x.mhlw_ref = f"{it['name']}（{it['article']}、p.{it['page']}）{c}／確認文書：{docs}"
+
+
 # ---------------- ③ 修正案を AI で整える（任意） ----------------
 def polish_with_ai(findings: list[Finding], model: str) -> None:
     import anthropic
@@ -278,7 +313,7 @@ def polish_with_ai(findings: list[Finding], model: str) -> None:
 # ---------------- 出力 ----------------
 COLS = [("item_id", "項目"), ("category", "区分"), ("title", "確認項目"), ("judgment", "判定"), ("detail", "内容"),
         ("evidence", "根拠データ"), ("basis", "適用基準"), ("fix", "修正案・改善対応案"), ("missing", "不足書類・データ"),
-        ("rule_version", "ルールの版")]
+        ("rule_version", "ルールの版"), ("mhlw_ref", "厚労省の確認項目・確認文書")]
 COLOR = {"不適合": "#f8d7da", "要改善": "#fff3cd", "助言": "#d1ecf1", "判定不能・要確認": "#e2e3e5", "適合": "#d4edda"}
 
 
@@ -286,7 +321,7 @@ def summary(findings):
     return {j: sum(1 for x in findings if x.judgment == j) for j in JUDGES}
 
 
-def write_outputs(findings, d: Data, ver: dict, fte: dict, out_dir: str, as_of: dt.date) -> list[str]:
+def write_outputs(findings, d: Data, ver: dict, fte: dict, out_dir: str, as_of: dt.date, refs_src: str = "") -> list[str]:
     os.makedirs(out_dir, exist_ok=True)
     findings = sorted(findings, key=lambda x: (JUDGES.index(x.judgment), x.item_id))
     base = os.path.join(out_dir, f"audit_{d.office.get('事業所番号', 'X')}_{as_of:%Y%m}")
@@ -309,7 +344,7 @@ def write_outputs(findings, d: Data, ver: dict, fte: dict, out_dir: str, as_of: 
         for x in findings:
             ws.append([getattr(x, k) for k, _ in COLS])
             ws.cell(ws.max_row, 4).fill = PatternFill("solid", fgColor=COLOR[x.judgment][1:])
-        for col, wdt in zip("ABCDEFGHIJ", [7, 7, 30, 12, 60, 18, 26, 50, 24, 14]):
+        for col, wdt in zip("ABCDEFGHIJK", [7, 7, 30, 12, 60, 18, 26, 50, 24, 14, 60]):
             ws.column_dimensions[col].width = wdt
         for row in ws.iter_rows(min_row=2):
             for c in row:
@@ -336,7 +371,7 @@ def write_outputs(findings, d: Data, ver: dict, fte: dict, out_dir: str, as_of: 
     s = summary(findings)
     rows = "".join(
         f"<tr><td style='white-space:nowrap'>{x.item_id}</td><td>{html.escape(x.title)}</td><td style='background:{COLOR[x.judgment]};white-space:nowrap'><b>{x.judgment}</b></td>"
-        f"<td>{html.escape(x.detail)}</td><td>{html.escape(x.fix)}</td><td>{html.escape(x.missing)}</td><td>{html.escape(x.basis)}</td></tr>"
+        f"<td>{html.escape(x.detail)}</td><td>{html.escape(x.fix)}</td><td>{html.escape(x.missing)}</td><td>{html.escape(x.basis)}<br><span style='color:#555;font-size:12px'>{html.escape(x.mhlw_ref)}</span></td></tr>"
         for x in findings)
     badges = "".join(f"<span style='background:{COLOR[j]};padding:4px 10px;border-radius:12px;margin-right:6px'>{j} {n}</span>" for j, n in s.items())
     fte_txt = "、".join(f"{k} {v}" for k, v in sorted(fte.items()))
@@ -345,10 +380,10 @@ def write_outputs(findings, d: Data, ver: dict, fte: dict, out_dir: str, as_of: 
 <body style="font-family:'游ゴシック','Yu Gothic','YuGothic','メイリオ','Meiryo','ヒラギノ角ゴ ProN','Hiragino Kaku Gothic ProN','MS Pゴシック','IPAPGothic',sans-serif;margin:24px;color:#222;line-height:1.6">
 <h1 style="margin:0">内部監査レポート：{html.escape(d.office.get('事業所名', ''))}（{html.escape(d.office.get('サービス', ''))}）</h1>
 <p style="color:#555">対象月 {html.escape(d.office.get('対象月', ''))}／監査日 {as_of}／ルールの版 {html.escape(ver['version'])}（適用開始 {ver['effective_from']}、{html.escape(ver['source'])}）<br>
-※デモ用の架空データと簡略化したルール。判定は担当者が確かめてから使う。</p>
+※デモ用の架空データと簡略化したルール。判定は担当者が確かめてから使う。<br>根拠：厚生労働省「確認項目及び確認文書」（<a href="{html.escape(refs_src)}">{html.escape(refs_src)}</a>）</p>
 <p>{badges}</p><p style="font-size:14px">常勤換算（人）：{html.escape(fte_txt)}</p>
 <table style="border-collapse:collapse;font-size:13px;line-height:1.6" border="1" cellpadding="7">
-<tr style="background:#1f4e79;color:#fff"><th>項目</th><th>確認項目</th><th>判定</th><th>内容（根拠）</th><th>修正案・改善対応案</th><th>不足書類・データ</th><th>適用基準</th></tr>
+<tr style="background:#1f4e79;color:#fff"><th>項目</th><th>確認項目</th><th>判定</th><th>内容（根拠）</th><th>修正案・改善対応案</th><th>不足書類・データ</th><th>適用基準（厚労省の確認項目）</th></tr>
 {rows}</table></body></html>"""
     with open(base + ".html", "w", encoding="utf-8") as fh:
         fh.write(page)
@@ -362,6 +397,7 @@ def main(argv=None):
     p.add_argument("--rules", default="rules/tsusho_kaigo.json")
     p.add_argument("--as-of", default="2026-11-30", help="監査日（この日に有効なルールの版を使う）")
     p.add_argument("--out", default="out")
+    p.add_argument("--refs", default="refs/mhlw_106_tsusho.json", help="厚労省の確認項目の表（build_refs.py で作る）")
     p.add_argument("--ai", action="store_true", help="修正案を Claude で整える")
     p.add_argument("--model", default="claude-opus-5-5")
     a = p.parse_args(argv)
@@ -371,10 +407,15 @@ def main(argv=None):
     ver = pick_version(rules, as_of)
     d = load(a.data)
     findings = run_checks(d, ver, as_of)
+    refs = {}
+    if a.refs and os.path.exists(a.refs):
+        with open(a.refs, encoding="utf-8") as fh:
+            refs = json.load(fh)
+        attach_refs(findings, ver, refs)
     if a.ai:
         polish_with_ai(findings, a.model)
     month_days = 30
-    paths = write_outputs(findings, d, ver, fte_by_role(d, ver["params"], month_days), a.out, as_of)
+    paths = write_outputs(findings, d, ver, fte_by_role(d, ver["params"], month_days), a.out, as_of, refs.get("source", ""))
     print("判定:", summary(findings), file=sys.stderr)
     for x in paths:
         print("出力:", x, file=sys.stderr)
