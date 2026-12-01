@@ -342,9 +342,7 @@ def write_outputs(findings, d: Data, ver: dict, fte: dict, out_dir: str, as_of: 
     fte_txt = "、".join(f"{k} {v}" for k, v in sorted(fte.items()))
     page = f"""<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>内部監査レポート</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-<body style="font-family:'BIZ UDPGothic','Yu Gothic','YuGothic','Meiryo','Hiragino Sans',sans-serif;margin:24px;color:#222;line-height:1.6">
+<body style="font-family:'游ゴシック','Yu Gothic','YuGothic','メイリオ','Meiryo','ヒラギノ角ゴ ProN','Hiragino Kaku Gothic ProN','MS Pゴシック','IPAPGothic',sans-serif;margin:24px;color:#222;line-height:1.6">
 <h1 style="margin:0">内部監査レポート：{html.escape(d.office.get('事業所名', ''))}（{html.escape(d.office.get('サービス', ''))}）</h1>
 <p style="color:#555">対象月 {html.escape(d.office.get('対象月', ''))}／監査日 {as_of}／ルールの版 {html.escape(ver['version'])}（適用開始 {ver['effective_from']}、{html.escape(ver['source'])}）<br>
 ※デモ用の架空データと簡略化したルール。判定は担当者が確かめてから使う。</p>
